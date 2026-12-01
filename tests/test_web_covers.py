@@ -155,6 +155,8 @@ PNG = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + b"pixels " * 16
 WEBP = b"RIFF\x40\x00\x00\x00WEBPVP8 " + b"pixels " * 16
 HEIC = b"\x00\x00\x00\x18ftypheic\x00\x00\x00\x00" + b"pixels " * 16
 GIF = b"GIF89a\x01\x00\x01\x00" + b"pixels " * 16
+AVIF = b"\0\0\0\x1cftypmif1\0\0\0\0mif1avifmiaf" + b"pixels " * 16
+BMP = b"BM\x36\x00\x00\x00\x00\x00" + b"pixels " * 16
 BOUNDARY = "sample-boundary"
 
 
@@ -236,9 +238,9 @@ def a_part(head: bytes = b"") -> bytes:
 
 
 def test_a_photo_is_taken_by_its_bytes_and_left_for_the_worker(tmp_path, monkeypatch, base):
-    """A JPEG, a PNG and a WebP, whatever they are called and declared as, are each stored as
-    they came, waiting for the worker, in the trip's one row (each replacing the last, a ready
-    photo too), and the trip's page says the photo was received."""
+    """A JPEG, a PNG, a WebP, a GIF and an AVIF, whatever they are called and declared as, are
+    each stored as they came, waiting for the worker, in the trip's one row (each replacing the
+    last, a ready photo too), and the trip's page says the photo was received."""
     c, ctx = client_for(tmp_path, monkeypatch, base=base)
     trip = seed_trip(ctx)
     ready(ctx, trip.id)
@@ -246,6 +248,8 @@ def test_a_photo_is_taken_by_its_bytes_and_left_for_the_worker(tmp_path, monkeyp
         (JPEG, "IMG_0001.HEIC", "image/heic"),
         (PNG, "photo.jpg", "application/octet-stream"),
         (WEBP, "../../etc/cover.webp", "text/plain"),
+        (GIF, "cover.gif", "image/gif"),
+        (AVIF, "IMG_0002.HEIC", "image/heic"),
     ):
         r = send(c, trip.id, body, name, declared)
         assert (r.status_code, r.headers["location"]) == (
@@ -260,7 +264,7 @@ def test_a_photo_is_taken_by_its_bytes_and_left_for_the_worker(tmp_path, monkeyp
 
 
 def test_heic_and_what_is_no_photo_are_refused_with_their_toasts(tmp_path, monkeypatch, base):
-    """A HEIC photo says so; a GIF and text are each no JPEG, PNG or WebP; an empty file and a
+    """A HEIC photo says so; a BMP and text are each no photo taken; an empty file and a
     form with no file (a browser that lost the photo's bytes on the way) say the photo arrived
     empty. Nothing is stored, and the photo the trip had stays as it was."""
     c, ctx = client_for(tmp_path, monkeypatch, base=base)
@@ -272,7 +276,7 @@ def test_heic_and_what_is_no_photo_are_refused_with_their_toasts(tmp_path, monke
     for tid, body, toast in (
         (trip.id, HEIC, "cover_heic"),
         (other.id, HEIC, "cover_heic"),
-        (trip.id, GIF, "cover_type"),
+        (trip.id, BMP, "cover_type"),
         (other.id, b"A photo of the Sample family.", "cover_type"),
         (trip.id, b"", "cover_empty"),
         (other.id, b"", "cover_empty"),
@@ -293,11 +297,11 @@ def test_heic_and_what_is_no_photo_are_refused_with_their_toasts(tmp_path, monke
     assert c.get(f"/covers/{digest}.jpg").status_code == 200
     said = {
         key: flashed(c, send(c, trip.id, body))
-        for key, body in (("cover_heic", HEIC), ("cover_type", GIF), ("cover_empty", b""))
+        for key, body in (("cover_heic", HEIC), ("cover_type", BMP), ("cover_empty", b""))
     }
     assert said == {
-        "cover_heic": "That photo is HEIC — upload a JPEG, PNG or WebP",
-        "cover_type": "That file is not a JPEG, PNG or WebP photo",
+        "cover_heic": "That photo is HEIC — save it as a JPEG and upload that",
+        "cover_type": "That file is not a JPEG, PNG, WebP, GIF or AVIF photo",
         "cover_empty": "The photo arrived empty — choose it again",
     }
 
@@ -521,7 +525,7 @@ def test_a_photo_on_its_way_says_so_and_one_that_failed_says_why(tmp_path, monke
     for code, why in (
         ("unreadable", "it could not be read"),
         ("too_many_pixels", "it has more than 40 million pixels"),
-        ("wrong_type", "it is not a JPEG, PNG or WebP"),
+        ("wrong_type", "it is not a JPEG, PNG, WebP, GIF or AVIF"),
         ("something new", "it could not be read"),
     ):
         cv.fail_upload(cv.upload(trip.id, JPEG), code)
@@ -634,7 +638,8 @@ def test_the_sheet_offers_a_photo_and_find_photo_only_with_covers_on(
     assert (upload.attrs["method"], upload.attrs["enctype"]) == ("post", "multipart/form-data")
     (field,) = [n for n in within(upload) if n.tag == "input"]
     assert (field.attrs["type"], field.attrs["name"]) == ("file", "photo"), covers
-    assert field.attrs["accept"] == "image/jpeg,image/png,image/webp"
+    # every kind taken, by its type; never HEIC, so an iPhone's library hands over a JPEG
+    assert field.attrs["accept"] == ",".join(f"image/{k}" for k in views.COVER_KINDS)
     assert "required" in field.attrs
     assert tree.name_of(field) == "Choose a photo", covers
     assert [n.text() for n in within(upload) if n.tag == "button"] == ["Upload photo"]

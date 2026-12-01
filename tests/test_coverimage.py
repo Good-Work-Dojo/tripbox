@@ -8,7 +8,8 @@ import zlib
 import pytest
 from PIL import Image
 
-from tripbox.trips.coverimage import CoverImageError, process
+from tripbox.trips.coverimage import FORMATS, CoverImageError, process
+from tripbox.trips.coversniff import TAKEN, sniff
 
 
 def encode(img, fmt, **kw):
@@ -89,9 +90,38 @@ def test_transparency_is_flattened_onto_white():
     assert all(c >= 250 for c in out.getpixel((20, 20)))
 
 
-def test_webp_is_accepted():
-    out = Image.open(io.BytesIO(process(encode(photo(), "WEBP")).large))
-    assert out.format == "JPEG"
+@pytest.mark.parametrize("fmt", ["PNG", "WEBP", "GIF", "AVIF"])
+def test_every_kind_taken_is_read_and_told_by_its_bytes(fmt):
+    """Each kind the page takes (coversniff.TAKEN) is one the worker reads (FORMATS), and its
+    bytes are told as that kind."""
+    raw = encode(photo(), fmt)
+    assert sniff(raw) in TAKEN and FORMATS[TAKEN.index(sniff(raw))] == fmt
+    out = Image.open(io.BytesIO(process(raw).large))
+    assert (out.format, out.size) == ("JPEG", (300, 200))
+    assert [f.lower() for f in FORMATS] == list(TAKEN)
+
+
+def test_an_avif_turned_by_its_orientation_comes_out_upright():
+    """Pillow keeps an AVIF's turn (its irot and imir boxes) as the EXIF orientation, which the
+    worker applies as it does a JPEG's."""
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    raw = encode(photo((300, 200)), "AVIF", exif=exif)
+    assert sniff(raw) == "avif"
+    assert Image.open(io.BytesIO(process(raw).large)).size == (200, 300)
+
+
+def test_a_gif_gives_its_first_frame_flattened_onto_white():
+    frames = [Image.new("RGB", (40, 30), colour) for colour in ((0, 0, 255), (255, 0, 0))]
+    moving = encode(frames[0], "GIF", save_all=True, append_images=frames[1:], duration=100)
+    out = Image.open(io.BytesIO(process(moving).large)).convert("RGB")
+    r, g, b = out.getpixel((20, 15))
+    assert b > 200 and r < 50, (r, g, b)  # the first frame's blue, not the second's red
+    clear = Image.new("P", (40, 30), 0)
+    clear.putpalette([0, 0, 0, 255, 0, 0])
+    see_through = encode(clear, "GIF", transparency=0)
+    out = Image.open(io.BytesIO(process(see_through).large)).convert("RGB")
+    assert all(c >= 250 for c in out.getpixel((20, 15)))
 
 
 def png_claiming(width, height):
@@ -130,7 +160,7 @@ def test_truncated_and_garbage_bytes_are_unreadable():
         assert e.value.code == "unreadable"
 
 
-@pytest.mark.parametrize("fmt", ["GIF", "BMP"])
+@pytest.mark.parametrize("fmt", ["BMP", "TIFF"])
 def test_other_formats_are_the_wrong_type(fmt):
     with pytest.raises(CoverImageError) as e:
         process(encode(photo((20, 20)).convert("P"), fmt))

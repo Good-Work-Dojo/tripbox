@@ -118,15 +118,15 @@ are also kept in an AirTrail flight log. One image runs three roles: `web`, `wor
   (`ledger-before-v<n>-<UTC>.db`), else none runs. A table is rebuilt with `db.rebuild_table`
   (beside, copy, drop, rename; its `sqlite_sequence` row kept), never renamed first.
   `trip_items.trip_id` is NULL exactly when `start_at` is (a booking with no date has no trip).
-- Covers: the ledger's `covers` table (schema 2) holds each trip's two JPEG BLOBs, written only
-  by `ledger.repo.Covers`; the rules live in `trips/covers.py` (an owner's upload beats a found
-  photo; a merge counts only an owner's or a ready photo as a cover; remove; Save place looks
-  again; backoff). The worker decodes (`coverimage`, Pillow: JPEG, PNG, WebP) and fetches
+- Covers: the ledger's `covers` table (schema 2) holds each trip's two JPEG BLOBs, written only by
+  `ledger.repo.Covers`; the rules live in `trips/covers.py` (an owner's upload beats a found photo;
+  a merge counts only an owner's or a ready photo as a cover; remove; Save place looks again;
+  backoff). The worker decodes (`coverimage`, Pillow: `coversniff.TAKEN`, no HEIC) and fetches
   (`wikimedia`, the image from `upload.wikimedia.org` or `thumb.wikimedia.org` alone, a redirect
   only between them) outside any transaction: an upload's answer is written only while its trip
-  still waits for those bytes (`covers.Pending`), a lookup's only while the place is the same and
-  no owner's photo came. The web serves bytes and never imports `PIL` or `httpx2`. The demo
-  export clears its throwaway copy's covers. A worker that starts on a ledger with no `kv` row
+  still waits for those bytes (`covers.Pending`), a lookup's only while the place is the same and no
+  owner's photo came. The web serves bytes and never imports `PIL` or `httpx2`. The demo export
+  clears its throwaway copy's covers. A worker that starts on a ledger with no `kv` row
   `covers.RECHECK_KV` deletes every `wikimedia` row in `none` once, then writes it (1.1.0 refused
   every thumbnail), so those places are looked up again at the usual pace.
 - Dedupe order in `pipeline/run.py`: sha256 of the raw bytes → Message-ID of an already-handled copy

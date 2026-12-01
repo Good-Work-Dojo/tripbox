@@ -92,8 +92,9 @@ By default the compose file publishes the page on `127.0.0.1:8110`, this compute
 ## Cover photos
 
 - An upload to `POST /covers/upload` is read up to 10 MiB, counted as it arrives. The kind is
-  decided by the file's first bytes, never its name or declared type: JPEG, PNG and WebP are
-  accepted, and HEIC is refused with a message that says so.
+  decided by the file's first bytes, never its name or declared type: JPEG, PNG, WebP, GIF
+  (its first frame) and AVIF are accepted, and HEIC is refused with a message that says so. The
+  form asks for those kinds alone, so an iPhone hands over a photo from its library as a JPEG.
 - In the browser, the page's script sends the chosen photo as a copy held in memory, made
   smaller first (an upright JPEG, at most 2400 px on its longer side) when it is larger than a
   cover needs or of a kind the page does not take but the browser can read. What arrives is

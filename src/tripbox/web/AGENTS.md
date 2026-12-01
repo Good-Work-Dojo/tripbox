@@ -44,7 +44,7 @@ The page's facts; hard rules: the repository's `AGENTS.md`.
   its token); at most 20 wait. A status page, named by the row's random token (never its id),
   shows its cleaned name and state, no body.
 - Covers: `/covers/upload?trip=<id>` (trip checked first; body limit `COVER_LIMIT`) keeps a
-  JPEG, PNG or WebP by its bytes (`coversniff`) for the worker; `/covers/<sha256>[-s].jpg`: a
+  `coversniff.TAKEN` kind by its bytes for the worker; `/covers/<sha256>[-s].jpg`: a
   ready cover of a trip not deleted, never on a shared page or Recently deleted; a credit links
   only http(s).
 - A hand-typed booking (`/add/{flight,hotel,car,train}`: the edit form, its Trip field's first

@@ -11,13 +11,15 @@ from dataclasses import dataclass
 
 from PIL import Image, ImageOps
 
-from tripbox.trips.coversniff import sniff
+from tripbox.trips.coversniff import TAKEN, sniff
 
 MAX_PIXELS = 40_000_000
 LARGE_EDGE = 1600
 SMALL_EDGE = 480
 QUALITY = 82
-FORMATS = ["JPEG", "PNG", "WEBP"]
+# Pillow's names for the kinds a photo is taken as (`coversniff.TAKEN`); of an animated GIF, WebP
+# or AVIF the first frame is the cover
+FORMATS = ["JPEG", "PNG", "WEBP", "GIF", "AVIF"]
 
 
 class CoverImageError(Exception):
@@ -59,7 +61,7 @@ def process(data: bytes) -> Processed:
                 # a picture of a kind the cover does not take (or no picture) is the wrong type;
                 # one that claims a kind it takes and cannot be read is unreadable
                 raise CoverImageError(
-                    "unreadable" if sniff(data) in ("jpeg", "png", "webp") else "wrong_type"
+                    "unreadable" if sniff(data) in TAKEN else "wrong_type"
                 ) from None
             try:
                 with img:

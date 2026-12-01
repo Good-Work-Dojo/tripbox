@@ -197,7 +197,8 @@
   // browser on a machine with no network but loopback says it is offline to a page on localhost.)
   const PHOTO_EDGE = 2400; // px on a photo's longer side; a cover keeps 1600 (coverimage)
   const PHOTO_MAX = 10 * 1024 * 1024; // uploads.MAX_BYTES: the most a photo may be
-  const PHOTO_KINDS = ["image/jpeg", "image/png", "image/webp"]; // what the page takes as it is
+  // what the page takes as it is (coversniff.TAKEN)
+  const PHOTO_KINDS = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"];
   const READ_MS = 20000; // the longest the copies are waited for before the form goes
   // The photo upright (the browser reads its orientation), at most PHOTO_EDGE on its longer side,
   // on white as a cover is, as a JPEG; null when it can go as it is or the browser cannot read it

@@ -62,9 +62,9 @@ flight-data or notification credential and no raw email. `tests/test_compose.py`
 page holds no mailbox or AirTrail key, so it cannot read mail or write to AirTrail itself, even if
 it is broken into. It can queue an upload for the worker and change trips in the ledger, and the
 worker treats both as the owner's own, so a page that is broken into could cause a write there
-indirectly. It can also hand the worker an image to decode: the worker opens only JPEG, PNG and
-WebP (told by their first bytes, decoded by Pillow) and refuses one over 40 million pixels
-before decoding it.
+indirectly. It can also hand the worker an image to decode: the worker opens only JPEG, PNG,
+WebP, GIF and AVIF (told by their first bytes, decoded by Pillow) and refuses one over 40 million
+pixels before decoding it.
 
 ## The folders
 

@@ -57,20 +57,20 @@ FLASH = {  # ?f=<key> after a redirect → one toast; app.js then strips it from
     "added": "Added",
     "cover_received": "Photo received — it shows in a few seconds",
     "cover_empty": "The photo arrived empty — choose it again",
-    "cover_heic": "That photo is HEIC — upload a JPEG, PNG or WebP",
-    "cover_type": "That file is not a JPEG, PNG or WebP photo",
+    "cover_heic": "That photo is HEIC — save it as a JPEG and upload that",
+    "cover_type": "That file is not a JPEG, PNG, WebP, GIF or AVIF photo",
     "cover_big": "That photo is larger than 10 MB",
     "cover_removed": "Photo removed",
     "place_photo": "Place saved — looking for a photo",
 }
 # The kinds of picture an owner's cover photo may be (`coversniff.sniff`); a HEIC one is told so
-COVER_KINDS = ("jpeg", "png", "webp")
+COVER_KINDS = coversniff.TAKEN
 # Why the worker could not make the owner's photo into a cover (`coverimage.CoverImageError`), as
 # the trip's page says it; any other word reads as the first
 COVER_FAILED = {
     "unreadable": "it could not be read",
     "too_many_pixels": "it has more than 40 million pixels",
-    "wrong_type": "it is not a JPEG, PNG or WebP",
+    "wrong_type": "it is not a JPEG, PNG, WebP, GIF or AVIF",
 }
 # Where a flight stands with the flight log (its sync state), said only while one is kept; a
 # flight it holds nothing for (`off`) says nothing.
@@ -1482,7 +1482,7 @@ async def upload_cover(request: Request) -> Response:
     byte is read), its `photo` a multipart file stored as it came for the worker, the one
     reader of a picture, and replacing whatever the trip had. Counted as it arrives and
     refused past BODY_CAP, as an upload is; empty or missing (a browser that lost the file's
-    bytes on the way), past 10 MB, as HEIC or as anything but a JPEG, a PNG or a WebP by its
+    bytes on the way), past 10 MB, as HEIC or as anything but a JPEG, PNG, WebP, GIF or AVIF by its
     first bytes (never its name or declared type), the trip's page says why and nothing is
     stored. A body refused as too large is read to its end and dropped
     first (`_Body.drain`, up to COVER_LIMIT), so a phone still sending it gets that page."""
