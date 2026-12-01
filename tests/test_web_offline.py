@@ -279,7 +279,10 @@ def test_an_unmarked_page_empties_the_store_and_only_the_pages_own_changes_are_a
     """A 200 of the list or a trip the server did not mark (a login proxy's own page served at
     the trip's address) empties the pages store, as a 401, a 403 or a redirect does. A change
     (any method but GET) is answered by the worker only when it comes from a page under the base
-    of the worker's own origin; any other is left to the browser, never sent again by it."""
+    of the worker's own origin and sends no file; any other is left to the browser, never sent
+    again by it. A form that sends a file (the two upload routes, or any multipart body) always
+    goes from the browser: some Safari versions send its file empty when a worker passes the
+    request on."""
     c, _ = password_page(tmp_path, monkeypatch, base)
     script = c.get("/sw.js").text
     settle = worker_function(script, "settle")
@@ -291,10 +294,22 @@ def test_an_unmarked_page_empties_the_store_and_only_the_pages_own_changes_are_a
     assert changes
     lines = [line.strip() for line in changes.group(1).splitlines() if "//" not in line]
     assert lines == [
+        'if (SENDS_A_FILE.includes(path) || MULTIPART.test(asked.headers.get("Content-Type")'
+        ' || "")) return;',
         'if (!asked.referrer.startsWith(self.location.origin + BASE + "/")) return;',
         "event.respondWith(change(asked));",
         "return;",
     ]
+    assert 'const SENDS_A_FILE = ["/covers/upload", "/add/upload"];' in script
+    assert "const MULTIPART = /^multipart\\/form-data\\b/i;" in script
+    # the two are where the page's every form that sends a file goes
+    sent_to = set()
+    for template in (webapp.HERE / "templates").glob("*.html"):
+        for form in re.findall(r"<form\b[^>]*>", template.read_text()):
+            if 'enctype="multipart/form-data"' in form:
+                (action,) = re.findall(r'action="\{\{ base \}\}([^"?]*)', form)
+                sent_to.add(action)
+    assert sent_to == {"/covers/upload", "/add/upload"}
     # a change refused for want of a session (401) or as forbidden (403) empties the pages
     # store too; with no network it says it was not saved, and a store that cannot be emptied
     # changes no answer

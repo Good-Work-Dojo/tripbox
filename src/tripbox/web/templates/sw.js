@@ -25,6 +25,12 @@ const NOT_SAVED =
 // Never answered here: the sign-in, a shared trip, the feed, this script and the manifest
 const UNTOUCHED = ["/login", "/logout", "/sw.js", "/manifest.webmanifest"];
 const UNTOUCHED_UNDER = ["/s/", "/feed/"];
+// A form that sends a file (a trip's photo, Upload a file) is never sent again from here: some
+// Safari versions (26.5 and 26.6 among them) send its file empty when a worker passes the request
+// on, so it goes from the browser as it is, told by its path or by its multipart body. With no
+// network the browser says so itself
+const SENDS_A_FILE = ["/covers/upload", "/add/upload"];
+const MULTIPART = /^multipart\/form-data\b/i;
 const TRIP = /^\/trips\/[0-9]+$/;
 const COVER = /^\/covers\/[0-9a-f]{64}(-s)?\.jpg$/;
 // What every saved copy needs to show as itself (its stylesheet, its script and its font), at
@@ -275,8 +281,9 @@ self.addEventListener("fetch", (event) => {
   if (path === null) return;
   if (UNTOUCHED.includes(path) || UNTOUCHED_UNDER.some((p) => path.startsWith(p))) return;
   if (asked.method !== "GET") {
-    // a change from one of this page's own pages is the worker's (`change`); any other is left
-    // to the browser, never sent again from here
+    // a change from one of this page's own pages is the worker's (`change`), but one that sends
+    // a file; any other is left to the browser, never sent again from here
+    if (SENDS_A_FILE.includes(path) || MULTIPART.test(asked.headers.get("Content-Type") || "")) return;
     if (!asked.referrer.startsWith(self.location.origin + BASE + "/")) return;
     event.respondWith(change(asked));
     return;

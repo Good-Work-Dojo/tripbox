@@ -95,11 +95,11 @@ The page's facts; hard rules: the repository's `AGENTS.md`.
   list or trip in view (a GET of the path) once a worker controls it and once `?f=` leaves the
   address (the registering load and an address with a query are not kept). The network's
   answer is released at once, the store written beside it; only a page with a saved copy falls
-  back to it after 3 s. At install it keeps `views.worker`'s `files` (versioned stylesheet and
-  script, fonts): the registering load never passes through it. Stores are `tripbox<base>:` +
+  back to it after 3 s. At install it keeps `views.worker`'s `files` (stylesheet, script,
+  fonts): the registering load never passes through it. Stores are `tripbox<base>:` +
   `static:`/`pages:` + `app.state.version`, so a release replaces them. The pages store goes on
   a 401, 403, redirect or unmarked 200 of a kept page, before a sign-out is sent (`app.js`) and
-  on the login page (`clear.js`), not relying on `Clear-Site-Data`. A cover is kept by its path
+  on the login page (`clear.js`), not by `Clear-Site-Data`. A cover is kept by its path
   (`/covers/<sha256>[-s].jpg`, no query), cache-first from the pages store (200 `image/jpeg`
   only, 120 kept, emptied with the pages). A non-GET is answered only with a referrer under
-  `<origin><base>/`.
+  `<origin><base>/` and no file (`SENDS_A_FILE`).
