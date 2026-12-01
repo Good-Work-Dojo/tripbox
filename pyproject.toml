@@ -1,6 +1,6 @@
 [project]
 name = "tripbox"
-version = "1.2.0"
+version = "1.3.0"
 description = "Forwarded travel confirmation emails become a trips page, with an optional AirTrail flight log"
 readme = "README.md"
 requires-python = ">=3.14"

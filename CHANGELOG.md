@@ -4,6 +4,36 @@ All notable changes to tripbox are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-01
+
+### Added
+
+- A cover photo may also be a GIF (its first frame is the cover) or an AVIF, besides a JPEG, PNG
+  or WebP. HEIC is still refused, with a message saying to save it as a JPEG; the photo form asks
+  for the five kinds alone, so an iPhone hands over a photo from its library as a JPEG.
+
+### Fixed
+
+- A cover photo chosen from an iPhone's photo library could arrive empty, and the trip page then
+  said "That file is not a JPEG, PNG or WebP photo" whatever was chosen. Some Safari versions
+  (26.5 and 26.6 among them) send a file empty when the page's service worker, which keeps saved
+  copies for offline use, passes the request on. The service worker now leaves every form that
+  sends a file to the browser, and the page sends each chosen file as a copy held in memory,
+  which those versions send whole. Upload a file is covered too, and says "Uploading…" while it
+  goes.
+- A photo that does arrive empty says so ("The photo arrived empty — choose it again") instead
+  of calling it the wrong kind of file.
+
+### Changed
+
+- Choosing a trip's photo uploads it at once: there is no Upload photo button to tap afterwards
+  (a browser without the page's script still shows it), and the sheet says "Uploading photo…"
+  while it goes.
+- A photo larger than a cover needs (over 2400 pixels on its longer side or over 10 MB), or of a
+  kind the page does not take but the browser can read, is made smaller on the device before it
+  is sent, upright and as a JPEG. A full-size phone photo goes quickly over a phone's connection
+  and stays under the 10 MB the page takes.
+
 ## [1.2.0] - 2026-11-24
 
 ### Added
