@@ -56,6 +56,7 @@ FLASH = {  # ?f=<key> after a redirect → one toast; app.js then strips it from
     "stale": "The page was out of date: check again",
     "added": "Added",
     "cover_received": "Photo received — it shows in a few seconds",
+    "cover_empty": "The photo arrived empty — choose it again",
     "cover_heic": "That photo is HEIC — upload a JPEG, PNG or WebP",
     "cover_type": "That file is not a JPEG, PNG or WebP photo",
     "cover_big": "That photo is larger than 10 MB",
@@ -1480,9 +1481,10 @@ async def upload_cover(request: Request) -> Response:
     before it is read still knows its trip; one the owner cannot see is the 404 page, before a
     byte is read), its `photo` a multipart file stored as it came for the worker, the one
     reader of a picture, and replacing whatever the trip had. Counted as it arrives and
-    refused past BODY_CAP, as an upload is; past 10 MB, as HEIC or as anything but a JPEG, a
-    PNG or a WebP by its first bytes (never its name or declared type), the trip's page says
-    why and nothing is stored. A body refused as too large is read to its end and dropped
+    refused past BODY_CAP, as an upload is; empty or missing (a browser that lost the file's
+    bytes on the way), past 10 MB, as HEIC or as anything but a JPEG, a PNG or a WebP by its
+    first bytes (never its name or declared type), the trip's page says why and nothing is
+    stored. A body refused as too large is read to its end and dropped
     first (`_Body.drain`, up to COVER_LIMIT), so a phone still sending it gets that page."""
     with _ctx(request) as c:
         t = _trip_or_404(c, _id(request.query_params.get("trip")) or -1)
@@ -1497,7 +1499,9 @@ async def upload_cover(request: Request) -> Response:
         await body.drain()
         return _back(request, t.id, "cover_big")
     kind = coversniff.sniff(data)
-    if len(data) > uploads.MAX_BYTES:
+    if not data:
+        refused = "cover_empty"
+    elif len(data) > uploads.MAX_BYTES:
         refused = "cover_big"
     elif kind not in COVER_KINDS:
         refused = "cover_heic" if kind == "heic" else "cover_type"

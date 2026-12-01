@@ -260,8 +260,9 @@ def test_a_photo_is_taken_by_its_bytes_and_left_for_the_worker(tmp_path, monkeyp
 
 
 def test_heic_and_what_is_no_photo_are_refused_with_their_toasts(tmp_path, monkeypatch, base):
-    """A HEIC photo says so; a GIF, text, an empty file and a form with no file are each no
-    JPEG, PNG or WebP. Nothing is stored, and the photo the trip had stays as it was."""
+    """A HEIC photo says so; a GIF and text are each no JPEG, PNG or WebP; an empty file and a
+    form with no file (a browser that lost the photo's bytes on the way) say the photo arrived
+    empty. Nothing is stored, and the photo the trip had stays as it was."""
     c, ctx = client_for(tmp_path, monkeypatch, base=base)
     trip = seed_trip(ctx)
     seed_past(ctx, 1)
@@ -273,7 +274,8 @@ def test_heic_and_what_is_no_photo_are_refused_with_their_toasts(tmp_path, monke
         (other.id, HEIC, "cover_heic"),
         (trip.id, GIF, "cover_type"),
         (other.id, b"A photo of the Sample family.", "cover_type"),
-        (trip.id, b"", "cover_type"),
+        (trip.id, b"", "cover_empty"),
+        (other.id, b"", "cover_empty"),
     ):
         r = send(c, tid, body, "photo.jpg", "image/jpeg")
         assert (r.status_code, r.headers["location"]) == (
@@ -286,16 +288,17 @@ def test_heic_and_what_is_no_photo_are_refused_with_their_toasts(tmp_path, monke
         headers=SAME,
         follow_redirects=False,
     )
-    assert r.headers["location"] == c.url(f"/trips/{trip.id}?f=cover_type")
+    assert r.headers["location"] == c.url(f"/trips/{trip.id}?f=cover_empty")
     assert row(ctx, trip.id) is None and dict(row(ctx, other.id)) == before
     assert c.get(f"/covers/{digest}.jpg").status_code == 200
     said = {
         key: flashed(c, send(c, trip.id, body))
-        for key, body in (("cover_heic", HEIC), ("cover_type", GIF))
+        for key, body in (("cover_heic", HEIC), ("cover_type", GIF), ("cover_empty", b""))
     }
     assert said == {
         "cover_heic": "That photo is HEIC — upload a JPEG, PNG or WebP",
         "cover_type": "That file is not a JPEG, PNG or WebP photo",
+        "cover_empty": "The photo arrived empty — choose it again",
     }
 
 
