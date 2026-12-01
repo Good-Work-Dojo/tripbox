@@ -94,6 +94,12 @@ By default the compose file publishes the page on `127.0.0.1:8110`, this compute
 - An upload to `POST /covers/upload` is read up to 10 MiB, counted as it arrives. The kind is
   decided by the file's first bytes, never its name or declared type: JPEG, PNG and WebP are
   accepted, and HEIC is refused with a message that says so.
+- In the browser, the page's script sends the chosen photo as a copy held in memory, made
+  smaller first (an upright JPEG, at most 2400 px on its longer side) when it is larger than a
+  cover needs or of a kind the page does not take but the browser can read. What arrives is
+  checked as any upload is. The page's service worker never handles a request that sends a
+  file: some Safari versions (26.5 and 26.6 among them) send the file empty when a service
+  worker passes it on.
 - The page never decodes an image. The worker does, with Pillow, and refuses a picture over 40
   million pixels. It applies the photo's orientation, then writes two new JPEGs (long edges 1600
   and 480 px) that carry no metadata: no EXIF, GPS position, XMP or colour profile text.

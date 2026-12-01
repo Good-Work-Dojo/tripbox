@@ -98,6 +98,8 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--primary)
 .credit { margin: 6px 2px 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .credit a { color: inherit; text-decoration: underline; }
 .cover-note { margin: 8px 0 0; }
+/* with the page's script, choosing a photo sends it (static/app.js), so its button is not shown */
+.photo-form.sends-on-pick button { display: none; }
 .notes { margin-top: 8px; }
 .notes-text { white-space: pre-wrap; overflow-wrap: anywhere; padding: 10px 12px; border-radius: var(--radius-lg); background: var(--band); margin-bottom: 6px; }
 details.inline > summary { list-style: none; display: inline-block; }

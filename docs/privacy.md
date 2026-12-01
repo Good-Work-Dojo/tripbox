@@ -50,7 +50,9 @@ and GPS position included, only until the worker reads it: seconds, normally, bu
 the worker is stopped, and a backup taken meanwhile holds it too. Then only two resized copies
 with no metadata remain. The SQLite in the image writes zeros over the space the original took,
 though its bytes can stay in the ledger's write-ahead file (`ledger.db-wal`) until later writes
-reuse that space.
+reuse that space. A photo larger than a cover needs (over 2400 pixels on its longer side or
+10 MB) is made smaller by your browser before it is sent, and that copy carries no metadata or
+GPS position from the start.
 
 The model's provider handles the email under its own terms. Choose a provider you are willing to
 send your confirmations to, or run a model of your own (`TRIPBOX_LLM_PROVIDER=openai` with

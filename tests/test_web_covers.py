@@ -27,7 +27,7 @@ from test_worker import a_worker, beat, start
 
 from tripbox import uploads, util
 from tripbox.ledger import repo
-from tripbox.trips import shares
+from tripbox.trips import coverimage, shares
 from tripbox.trips.covers import CoverStore
 from tripbox.web import app, views
 from tripbox.web.middleware import LIMIT
@@ -638,6 +638,9 @@ def test_the_sheet_offers_a_photo_and_find_photo_only_with_covers_on(
     assert "required" in field.attrs
     assert tree.name_of(field) == "Choose a photo", covers
     assert [n.text() for n in within(upload) if n.tag == "button"] == ["Upload photo"]
+    (status,) = [n for n in within(upload) if "send-status" in n.attrs.get("class", "")]
+    assert (status.tag, status.attrs.get("role"), status.text()) == ("p", "status", "")
+    assert "hidden" in status.attrs
     remove = c.url(f"/trips/{trip.id}/cover/remove")
     cv = CoverStore(ctx.ledger)
 
@@ -855,3 +858,71 @@ def test_the_script_loads_a_trip_again_while_its_photo_is_on_its_way():
     assert block.count("setTimeout(again, COVER_MS);") == 2  # the first wait, and a busy one
     order = ("const busy", "const done", "if (done === null", "const counted", "location.reload();")
     assert [block.index(x) for x in order] == sorted(block.index(x) for x in order)
+
+
+def test_choosing_a_photo_sends_it_at_once_as_a_copy_held_in_memory():
+    """With the page's script, choosing a trip's photo sends it: no second step, the form's
+    button hidden (it stays for a page without the script) and its status line saying the photo
+    is on its way. Every form that sends a file (the photo, Upload a file) goes as the browser
+    sends a form, with each file replaced by a copy held in memory first: some Safari versions
+    can send a file picked on the device empty. A photo larger than a cover needs, or one the
+    page does not take as it is, goes smaller as an upright JPEG on white when the browser can
+    read it, and as it is otherwise; the limits are the page's own. A failure, or copies not
+    made within READ_MS, sends the form as the browser holds it; the field is locked meanwhile,
+    and the form is free again once the browser has it. Going back to the page shows it as
+    before it was sent."""
+    js = (STATIC / "app.js").read_text()
+    block = js[js.index("// ---- forms that send a file") : js.index("// Safari's back-forward")]
+    # the page's limits: what it takes, and a size the cover is made from without loss
+    (most,) = re.findall(r"const PHOTO_MAX = ([0-9]+) \* ([0-9]+) \* ([0-9]+);", block)
+    assert int(most[0]) * int(most[1]) * int(most[2]) == uploads.MAX_BYTES
+    (edge,) = re.findall(r"const PHOTO_EDGE = ([0-9]+);", block)
+    assert int(edge) >= coverimage.LARGE_EDGE
+    (kinds,) = re.findall(r"const PHOTO_KINDS = \[([^\]]*)\];", block)
+    assert tuple(re.findall(r'"image/([a-z]+)"', kinds)) == views.COVER_KINDS
+    # a copy held in memory replaces each file, and the form then goes as a form goes
+    assert "const kept = { type: f.type, lastModified: f.lastModified };" in block
+    assert "const copy = new File([await f.arrayBuffer()], f.name, kept);" in block
+    assert "input.files = copies.files;" in block
+    assert "const sendNow = (form) => HTMLFormElement.prototype.submit.call(form);" in block
+    assert "fetch(" not in block and "XMLHttpRequest" not in block
+    assert 'if (form.enctype !== "multipart/form-data") return;' in block
+    assert 'if (!fields.length || typeof DataTransfer !== "function") return;' in block
+    # a failure anywhere, or copies not made in time, sends the form as the browser holds it,
+    # its field unlocked first (a disabled field is not sent) and the form free once it goes
+    assert "const READ_MS = 20000;" in block
+    assert "lock(true);" in block
+    tail = block[block.index("Promise.race([copies, waited]).catch(() => null).then(() => {") :]
+    assert [line.strip() for line in tail.splitlines()[1:4]] == [
+        "lock(false);",
+        "sending.delete(form); // the browser has it now: a load that is stopped leaves it free",
+        "sendNow(form);",
+    ]
+    # navigator.onLine decides nothing: a machine with no network but loopback reads as offline
+    # to a page on localhost, where the form would still be sent
+    assert "if (navigator.onLine" not in block
+    # smaller: the browser reads the photo upright (createImageBitmap's default), on white, JPEG
+    smaller = block[block.index("const smaller = async") : block.index("const inMemory")]
+    assert "bitmap = await createImageBitmap(file);" in smaller
+    assert "const fits = file.size <= PHOTO_MAX && PHOTO_KINDS.includes(file.type);" in smaller
+    assert "if (scale === 1 && fits) return null;" in smaller
+    assert 'g.fillStyle = "#fff";' in smaller
+    assert 'canvas.toBlob(done, "image/jpeg", 0.9)' in smaller
+    assert "if (!made || (fits && made.size >= file.size)) return null;" in smaller
+    # choosing a photo sends it, never on a saved copy; the button is hidden by the stylesheet
+    hide = '$$("form.photo-form").forEach((f) => f.classList.add("sends-on-pick"));'
+    assert "if (!savedAt) " + hide in block
+    assert "if (!form || savedAt || !input.files.length) return;" in block
+    assert "form.requestSubmit();" in block
+    assert 'say(form, photo ? "Uploading photo…" : "Uploading…");' in block
+    css = (STATIC / "app.css").read_text()
+    assert ".photo-form.sends-on-pick button { display: none; }" in css
+    # both forms that send a file carry the status line, hidden and empty until it speaks
+    line = '<p class="muted small send-status" role="status" hidden></p>'
+    for name in ("_photo_form.html", "upload.html"):
+        assert line in (app.HERE / "templates" / name).read_text(), name
+    # going back to the page shows it as it was before it was sent
+    back = js[js.index('window.addEventListener("pageshow"') :].split("\n  });")[0]
+    assert "sending = new WeakSet();" in back
+    assert '$$(".send-status").forEach((p) => { p.hidden = true; p.textContent = ""; });' in back
+    assert "$$('form.photo-form input[type=\"file\"]').forEach((i) => (i.value = \"\"));" in back

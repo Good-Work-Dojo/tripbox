@@ -186,10 +186,110 @@
     // Disabled after the browser has serialised the form, so button values still post.
     setTimeout(() => $$('button[type="submit"], button:not([type])', f).forEach((b) => (b.disabled = true)), 0);
   });
+  // ---- forms that send a file (a trip's photo, Upload a file): each file goes as a copy held in
+  // memory, put in its field just before the browser sends the form. Some Safari versions (26.5
+  // and 26.6 among them) can send a file picked on the device as an empty body, and a copy made
+  // in memory goes whole. A photo larger than a cover needs is made smaller first (`smaller`), so
+  // it is quick to send from a phone and within the 10 MB the page takes. When anything here
+  // fails, or takes longer than READ_MS, the form goes with the file as the browser holds it,
+  // and the page says what it made of it. Such a form never passes through the service worker
+  // (sw.js): with no connection the browser says so itself. (navigator.onLine is no guide: a
+  // browser on a machine with no network but loopback says it is offline to a page on localhost.)
+  const PHOTO_EDGE = 2400; // px on a photo's longer side; a cover keeps 1600 (coverimage)
+  const PHOTO_MAX = 10 * 1024 * 1024; // uploads.MAX_BYTES: the most a photo may be
+  const PHOTO_KINDS = ["image/jpeg", "image/png", "image/webp"]; // what the page takes as it is
+  const READ_MS = 20000; // the longest the copies are waited for before the form goes
+  // The photo upright (the browser reads its orientation), at most PHOTO_EDGE on its longer side,
+  // on white as a cover is, as a JPEG; null when it can go as it is or the browser cannot read it
+  // (it then goes as it is, and the page says what it made of it).
+  const smaller = async (file) => {
+    if (typeof createImageBitmap !== "function") return null;
+    const fits = file.size <= PHOTO_MAX && PHOTO_KINDS.includes(file.type);
+    let bitmap;
+    try {
+      bitmap = await createImageBitmap(file);
+    } catch (e) {
+      return null;
+    }
+    try {
+      const scale = Math.min(1, PHOTO_EDGE / Math.max(bitmap.width, bitmap.height));
+      if (scale === 1 && fits) return null;
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const g = canvas.getContext("2d");
+      if (!g) return null;
+      g.fillStyle = "#fff";
+      g.fillRect(0, 0, canvas.width, canvas.height);
+      g.imageSmoothingQuality = "high";
+      g.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const made = await new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.9));
+      if (!made || (fits && made.size >= file.size)) return null;
+      const name = (file.name.replace(/\.[^./]*$/, "") || "photo") + ".jpg";
+      return new File([made], name, { type: "image/jpeg" });
+    } finally {
+      bitmap.close();
+    }
+  };
+  // The field's files replaced by copies held in memory (a photo made smaller when it is large).
+  const inMemory = async (input, photo) => {
+    const copies = new DataTransfer();
+    for (const f of Array.from(input.files)) {
+      const kept = { type: f.type, lastModified: f.lastModified };
+      const copy = new File([await f.arrayBuffer()], f.name, kept);
+      copies.items.add((photo && (await smaller(copy))) || copy);
+    }
+    input.files = copies.files;
+  };
+  let sending = new WeakSet(); // the forms whose copies are being made: a second tap waits
+  const sendNow = (form) => HTMLFormElement.prototype.submit.call(form);
+  const say = (form, words) => {
+    const line = $(".send-status", form);
+    if (!line) return;
+    line.hidden = false; // shown first, so the status region announces the words put in it
+    line.textContent = words;
+  };
+  document.addEventListener("submit", (ev) => {
+    const form = ev.target;
+    if (ev.defaultPrevented || !(form instanceof HTMLFormElement)) return;
+    if (form.enctype !== "multipart/form-data") return;
+    if (sending.has(form)) { ev.preventDefault(); return; }
+    const fields = $$('input[type="file"]', form).filter((i) => i.files && i.files.length);
+    if (!fields.length || typeof DataTransfer !== "function") return; // the browser sends it
+    ev.preventDefault();
+    sending.add(form);
+    const photo = form.classList.contains("photo-form");
+    say(form, photo ? "Uploading photo…" : "Uploading…");
+    // a file chosen meanwhile would be dropped for the first: none can be until the form goes
+    const lock = (on) => fields.forEach((i) => (i.disabled = on));
+    lock(true);
+    const copies = Promise.all(fields.map((i) => inMemory(i, photo)));
+    const waited = new Promise((done) => setTimeout(done, READ_MS));
+    Promise.race([copies, waited]).catch(() => null).then(() => {
+      lock(false);
+      sending.delete(form); // the browser has it now: a load that is stopped leaves it free
+      sendNow(form);
+    });
+  });
+  // choosing a trip's photo sends it: there is no second step, so its button is hidden (never on
+  // a saved copy, where nothing can be sent)
+  if (!savedAt) $$("form.photo-form").forEach((f) => f.classList.add("sends-on-pick"));
+  document.addEventListener("change", (ev) => {
+    const input = ev.target;
+    if (!(input instanceof HTMLInputElement) || input.type !== "file") return;
+    const form = input.closest("form.photo-form");
+    if (!form || savedAt || !input.files.length) return;
+    if (typeof form.requestSubmit === "function") form.requestSubmit();
+    else sendNow(form);
+  });
   // Safari's back-forward cache restores the DOM as it was, disabled buttons included
-  // (never on a saved copy, whose controls stay disabled)
+  // (never on a saved copy, whose controls stay disabled), and a form that was sent: its status
+  // line, and the photo it sent, which would otherwise look chosen and not sent
   window.addEventListener("pageshow", () => {
     if (!root.dataset.saved) $$("button[disabled]").forEach((b) => (b.disabled = false));
+    sending = new WeakSet();
+    $$(".send-status").forEach((p) => { p.hidden = true; p.textContent = ""; });
+    $$('form.photo-form input[type="file"]').forEach((i) => (i.value = ""));
   });
   // ---- refresh: the pages that opt in (<body data-refresh>: the list, a trip, Recently deleted)
   // reload when you come back after STALE_MS away and, in the home-screen app (no Safari chrome,
