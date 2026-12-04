@@ -23,7 +23,7 @@ name: tripbox-onehost
 
 services:
   flightlogdb:
-    image: postgres:16-alpine@sha256:f377d590e5474681d4d7838635031a2b50647923b7abfa803ce9b5ff35d5c663
+    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
     environment:
       POSTGRES_USER: flightlog
       POSTGRES_DB: flightlog
