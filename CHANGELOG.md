@@ -4,6 +4,16 @@ All notable changes to tripbox are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.1] - 2026-12-06
+
+### Changed
+
+- The image is built on the current `python:3.14-slim`, of 24 November 2026: Python 3.14.10 (it
+  was 3.14.9) and Debian's package updates to that day.
+- The Python packages tripbox uses move to newer minor and patch releases: anthropic
+  2.16.0, openai 3.63.0, httpx2 2.17.0, PyYAML 6.0.4 and uvicorn 0.55.0. Nothing tripbox does
+  changes.
+
 ## [1.3.0] - 2026-12-01
 
 ### Added
