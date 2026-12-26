@@ -4,11 +4,11 @@ requires-python = ">=3.14"
 
 [[package]]
 name = "airportsdata"
-version = "20261103"
+version = "20261207"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/4d/ef/771e4981a1798b654a3b6daad6200b8381fe7f2a1e5de66404817f49cf8e/airportsdata-20261103.tar.gz", hash = "sha256:4453b8b89857a1d397ad3657b2ecc69de7f790a909560756a151acf228d613bb", size = 949035, upload-time = "2026-11-03T13:53:09.764Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/78/bf/79a20d7d22634dec93853ba4b233bcaad67fa0da5fff637130d304d16d84/airportsdata-20261207.tar.gz", hash = "sha256:90863fb60d125909514e80f5de9cf4a272cc37d0355482ff5cf2a3937761a328", size = 950797, upload-time = "2026-12-07T11:02:55.053Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/72/e0/b899b5b29e5206573052de801f182fd6ae397ec332887a634d2cc62db515/airportsdata-20261103-py3-none-any.whl", hash = "sha256:a55a2a33785d722d57c67010e055f3c229e1281a5326b9d4810863f4ee2367d2", size = 937330, upload-time = "2026-11-03T13:53:07.37Z" },
+    { url = "https://files.pythonhosted.org/packages/46/ce/0efd4c10a53d90dacc6d21dd5cdf04fecfeb99c2005ca8321198aee87705/airportsdata-20261207-py3-none-any.whl", hash = "sha256:8cae9fd49850c14f905928b4ecfa66cf56e846ecedc4060ff7ca9edab8a530a9", size = 938155, upload-time = "2026-12-07T11:02:53.544Z" },
 ]
 
 [[package]]
