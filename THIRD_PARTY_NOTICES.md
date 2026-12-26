@@ -120,7 +120,7 @@ CI is the amd64 image; the arm64 image installs the same lock, and CI does not r
 - MarkupSafe — BSD-3-Clause — https://github.com/pallets/markupsafe/
 - openai — Apache-2.0 — https://github.com/openai/openai-python
 - opentelemetry-api — Apache-2.0 — https://github.com/open-telemetry/opentelemetry-python/tree/main/opentelemetry-api
-- pillow — MIT-CMU — https://python-pillow.github.io
+- pillow — MIT-CMU — https://python-pillow.org
 - pycparser — BSD-3-Clause — https://github.com/eliben/pycparser
 - pydantic — MIT — https://github.com/pydantic/pydantic
 - pydantic_core — MIT — https://github.com/pydantic/pydantic

@@ -4,7 +4,7 @@
 # Base images pinned by digest: python:3.14-slim and uv 0.13.5 as of 2026-10-26; each digest is a
 # multi-platform index, so the same lines build for amd64 and arm64.
 # Bump: `docker buildx imagetools inspect <image:tag> --format '{{.Manifest.Digest}}'`.
-FROM python:3.14-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604 AS runtime
+FROM python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0 AS runtime
 COPY --from=ghcr.io/astral-sh/uv:0.13.5@sha256:32a7bb39b496babbd997b0a39a4d66c126bdaf5661b302bf6f06abda8deca6ff /uv /usr/local/bin/uv
 
 # kitinerary-extractor, from one of two sources:

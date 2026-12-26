@@ -4,6 +4,17 @@ All notable changes to tripbox are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.2] - 2026-12-26
+
+### Security
+
+- Cover photos are decoded by Pillow 13.0.0 (it was 12.3.0), which fixes some forty security
+  flaws. The one that matters most here is a buffer overflow in its JPEG decoder, which the
+  worker runs on every photo you upload and every cover it fetches. Upgrading is recommended.
+- The image is built on the current `python:3.14-slim`, Python 3.14.11 (it was 3.14.10), with
+  Debian's security updates to OpenSSL, glibc and zstd. opentelemetry-api, which a dependency
+  brings, moves to 1.46.2 for a fix of its own.
+
 ## [1.3.1] - 2026-12-06
 
 ### Changed
